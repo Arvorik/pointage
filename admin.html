@@ -6,8 +6,6 @@
 <title>Tableau de bord Arvorik</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
 
   :root {
@@ -103,7 +101,6 @@
   .mini { font-size: 12px; padding: 4px 8px; border-radius: 7px; border: 1px solid var(--ligne); background: #fff; cursor: pointer; color: var(--texte); }
   .mini.danger { color: var(--rouge); border-color: #E7B9B0; } .mini.danger.sur { background: var(--rouge); color: #fff; }
   .c-actions { display: flex; gap: 6px; margin-top: 8px; }
-  #carte { height: 400px; border-radius: 14px; margin-top: 8px; z-index: 0; }
   .sem td, .sem th { text-align: center; white-space: nowrap; } .sem td:first-child, .sem th:first-child { text-align: left; }
   .sem td.clic { cursor: pointer; } .sem td.clic:hover { background: #F0F3EE; }
   .sem .auj { background: #F3F7EF; } .sem .plan { font-size: 12px; color: #26364A; } .sem .manq { color: var(--rouge); font-size: 12px; }
@@ -119,6 +116,27 @@
   .modal .coche input { width: auto; margin-top: 3px; }
   .modal .boutons { display: flex; gap: 8px; margin-top: 16px; } .modal .boutons button { flex: 1; padding: 11px; font-size: 15px; border-radius: 10px; cursor: pointer; }
   .b-ok { background: var(--accent); color: #fff; border: 0; } .b-non { background: #fff; border: 2px solid var(--ligne); color: var(--texte); }
+  .b-pause-std { background: repeating-linear-gradient(45deg, #E2B45C, #E2B45C 4px, #F6E3BC 4px, #F6E3BC 8px); top: 2px; bottom: 2px; }
+  .legende { margin-top: 10px; } .lg { display: inline-block; width: 18px; height: 10px; border-radius: 4px; vertical-align: middle; margin: 0 4px 0 10px; position: static; }
+  .boite { border-radius: 10px; padding: 8px 10px; margin-top: 8px; font-size: 13px; }
+  .boite ul { margin: 4px 0 0; padding-left: 18px; } .boite li { margin: 3px 0; }
+  .boite.auto { background: #E9F0F7; color: #26364A; } .boite.action { background: #F4DCD7; color: #7A2617; }
+  .boite.loi { background: #FBF0DC; color: #6B4A12; } .boite.loi.rouge { background: #F4DCD7; color: #7A2617; }
+  .boite .mini { margin: 4px 6px 0 0; }
+  .tag { display: inline-block; font-size: 11px; border-radius: 6px; padding: 1px 6px; margin-left: 4px; background: #EEF1EC; color: var(--doux); }
+  .tag.ignore { background: #EDEDED; color: #777; } .tag.reinterprete { background: #E6EDF4; color: #26364A; } .tag.orphelin { background: #F4DCD7; color: #7A2617; }
+  .evt.ignore .t, .evt.annule .t { text-decoration: line-through; color: var(--doux); }
+  .section-t { margin: 18px 0 8px; font-size: 16px; }
+  .item { background: var(--carte); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
+  .item .qui { font-weight: 700; } .item .ref { font-size: 11.5px; color: var(--doux); margin-top: 2px; }
+  .item.rouge { border-left: 4px solid #B3321F; } .item.orange { border-left: 4px solid #C77A12; } .item.action { border-left: 4px solid #B3321F; }
+  .hz { background: var(--carte); border-radius: 12px; padding: 12px; margin-bottom: 10px; border-left: 4px solid #B3321F; }
+  .hz .l1 { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+  .hz .l2 { font-size: 13.5px; margin: 6px 0; } .hz .act-z { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hz .act-z button { font-size: 14px; padding: 9px 12px; border-radius: 9px; cursor: pointer; border: 2px solid var(--ligne); background: #fff; color: var(--texte); }
+  .hz .act-z button.prop { background: #2E6B3F; border-color: #2E6B3F; color: #fff; }
+  .hz-jour { margin: 16px 0 8px; font-weight: 700; text-transform: capitalize; }
+  .sem .al { font-size: 11px; color: #B3321F; } .sem .au { font-size: 11px; color: #3B4E63; }
   #ajout-global { position: fixed; right: 20px; bottom: 20px; z-index: 900; background: #2E6B3F; color: #fff; border: 0;
     border-radius: 99px; padding: 13px 20px; font-size: 16px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(23,34,27,.3); }
   #ajout-global .plus { font-size: 18px; }
@@ -130,7 +148,7 @@
     body { font-size: 15px; }
     main { padding: 10px 12px 96px; }
     h1 { font-size: 16px; margin: 2px 0 8px; color: var(--doux); }
-    .onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; margin: 0; gap: 0; display: grid; grid-template-columns: repeat(6, 1fr);
+    .onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; margin: 0; gap: 0; display: grid; grid-template-columns: repeat(7, 1fr);
       background: #fff; border-top: 1px solid var(--ligne); padding: 4px 2px calc(4px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 10px rgba(0,0,0,.06); }
     .onglets button { border: 0; border-radius: 10px; padding: 5px 0; display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 10.5px; background: none; }
     .onglets button.actif { background: #E6EDF4; color: var(--accent); font-weight: 700; }
@@ -158,7 +176,6 @@
     .ligne-pos { font-size: 12px; }
     .mini { font-size: 13px; padding: 7px 10px; }
     .evt .t { min-width: 100%; }
-    #carte { height: 300px; }
     .chips { gap: 6px; } .chip { font-size: 14px; }
     .resume { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .resume .act { grid-column: 1 / -1; }
     .resume .kpi span { grid-column: 1 / -1; }
@@ -189,7 +206,8 @@
       <button data-vue="v-jour" class="actif"><span class="ic">☀️</span><span class="lb">Journée</span></button>
       <button data-vue="v-semaine"><span class="ic">📅</span><span class="lb">Semaine</span></button>
       <button data-vue="v-histo"><span class="ic">👤</span><span class="lb">Historique</span></button>
-      <button data-vue="v-verif"><span class="ic">⚠️</span><span class="lb">À vérifier</span></button>
+      <button data-vue="v-verif"><span class="ic">⚠️</span><span class="lb">À traiter</span></button>
+      <button data-vue="v-zone"><span class="ic">📍</span><span class="lb">Hors zone</span></button>
       <button data-vue="v-totaux"><span class="ic">📊</span><span class="lb">Totaux</span></button>
       <button data-vue="v-fiche"><span class="ic">📄</span><span class="lb">Fiche</span></button>
     </div>
@@ -212,9 +230,7 @@
         </div>
       </div>
       <div id="accueil"><p class="vide">Chargement…</p></div>
-      <h2 class="acc-sous">🗺️ Carte des pointages de la journée</h2>
-      <div id="carte"></div>
-      <p class="petit">Cercles : zones des sites. Points : chaque pointage (vert, orange, rouge).</p>
+      <p class="petit legende"><i class="lg b-travail"></i> travail <i class="lg b-pause"></i> pause pointée <i class="lg b-pause-std"></i> pause comptée d’office (oubli de pointage)</p>
     </section>
 
     <section class="vue" id="v-semaine">
@@ -236,8 +252,14 @@
     </section>
 
     <section class="vue" id="v-verif">
+      <div id="t-traiter"></div>
+      <details id="gps"><summary class="section-t" style="cursor:pointer">📍 Autres contrôles GPS (position imprécise, saisie à la main, sans position) <span id="gps-n"></span></summary>
       <p class="petit">Orange : saisie manuelle, position imprécise ou proche de la zone. Rouge : loin de tous les sites ou sans position. Les salariés ne voient pas ces couleurs.</p>
-      <div class="tableau" id="t-verif"></div>
+      <div class="tableau" id="t-verif"></div></details>
+    </section>
+    <section class="vue" id="v-zone">
+      <p class="petit">Pointages faits en dehors de la zone d’un site de la ferme. Une arrivée ou une fin de pause pointée avant d’être à la ferme, ou un départ ou un début de pause pointé après l’avoir quittée : l’appli propose de corriger l’heure du temps de trajet estimé, plus 15 minutes pour se changer et monter en voiture. Touche l’adresse pour voir l’endroit sur la carte.</p>
+      <div id="t-zone"></div>
     </section>
     <section class="vue" id="v-totaux">
       <div class="tableau" id="t-totaux"></div>
@@ -350,7 +372,6 @@
     document.querySelectorAll('.vue').forEach(v => v.classList.toggle('actif', v.id === id));
     if (id === 'v-semaine') chargerSemaine();
     if (id === 'v-histo') chargerHisto();
-    if (id === 'v-jour' && CARTE) setTimeout(() => CARTE.invalidateSize(), 50);
   }
   document.querySelectorAll('[data-vue]').forEach(b => b.onclick = () => montrerVue(b.dataset.vue));
   $('b-rafraichir').onclick = charger;
@@ -361,7 +382,8 @@
     present: { txt: 'Au travail', em: '🟢' }, pause: { txt: 'En pause', em: '☕' },
     parti: { txt: 'Parti', em: '🏠' }, absent: { txt: 'Pas pointé', em: '⏳' }, oubli: { txt: 'Départ non pointé', em: '⚠️' }
   };
-  const PAUSES = { matin: ['☕', 'Pause matin'], midi: ['🍽️', 'Pause midi'], 'après-midi': ['🥐', 'Pause après-midi'], pause: ['⏸️', 'Pause'] };
+  const PAUSES = { matin: ['☕', 'Pause du matin'], midi: ['🍽️', 'Repas du midi'], 'après-midi': ['🥐', 'Pause de l’après-midi'], pause: ['⏸️', 'Pause'] };
+  const TAGS = { ignore: 'ignoré', reinterprete: 'compris autrement', orphelin: 'sans arrivée', annule: 'annulé' };
   function allerJour(d) { DATE = d; $('j-date').value = d; chargerAccueil(); }
   $('j-prec').onclick = () => allerJour(decale(DATE, -1));
   $('j-suiv').onclick = () => allerJour(decale(DATE, 1));
@@ -387,6 +409,8 @@
     const s = d.salaries;
     const n = k => s.filter(x => x.etat === k).length;
     const alertes = s.filter(x => x.pire === 'Rouge' || x.pire === 'Orange').length;
+    const aCompleter = s.filter(x => x.notes.some(n => n.niveau === 'action')).length;
+    const loi = s.filter(x => x.alertes.length || x.notes.some(n => n.niveau === 'alerte')).length;
     const nonPrevus = s.filter(x => x.nonPrevu);
     const conges = s.filter(x => x.etat === 'absent' && x.absPrevue);
     const ordre = { oubli: 0, present: 1, pause: 2, parti: 3, absent: 4 };
@@ -402,7 +426,10 @@
       (n('oubli') ? kpi('⚠️', n('oubli'), 'départ non pointé', 'k-rouge') : '') +
       kpi('🚫', nonPrevus.length, 'absents non prévus', nonPrevus.length ? 'k-rouge' : 'k-gris') +
       kpi('🏖️', conges.length, 'repos / congé / arrêt', 'k-gris') +
-      kpi('⚠️', alertes, 'à vérifier', alertes ? 'k-rouge' : 'k-gris') + '</div>';
+      kpi('✍️', aCompleter, 'à compléter', aCompleter ? 'k-rouge' : 'k-gris') +
+      kpi('⚖️', loi, 'alertes loi', loi ? 'k-rouge' : 'k-gris') +
+      kpi('📍', alertes, 'GPS à vérifier', alertes ? 'k-rouge' : 'k-gris') + '</div>';
+    if (d.dimanche || d.ferie) html += '<div class="bandeau b-info">' + (d.ferie ? '🎉 Jour férié' : '☀️ Dimanche') + ' : heures majorées de 25 % (convention des Côtes-d’Armor, art. 47).</div>';
     if (nonPrevus.length) html += '<div class="bandeau b-rouge">🚫 <b>Prévu au planning mais pas pointé</b>' + (d.aujourdhui ? ' (après 9 h)' : '') + ' : ' +
       nonPrevus.map(x => esc(x.nom) + ' (' + esc(x.plan) + ')').join(', ') + '</div>';
     if (!s.some(x => x.plan)) html += '<div class="bandeau b-info">📋 Pas de planning enregistré pour ce jour : repos, congés et arrêts ne sont pas encore affichés.</div>';
@@ -414,12 +441,11 @@
         const cl = x.nonPrevu ? ' rouge' : x.absPrevue ? ' conge' : '';
         const t = x.absPrevue ? planTxt(x.plan) : x.nonPrevu ? '🚫 prévu : ' + esc(x.plan) : (x.plan ? planTxt(x.plan) : 'pas pointé');
         return '<div class="chip' + cl + '"><div class="avatar a-absent">' + esc(x.nom.slice(0, 1).toUpperCase()) + '</div>' + esc(x.nom) +
-          ' <span>' + t + '</span>' + (x.evts.length ? ' <span>(' + x.evts.length + ' annulé)</span>' : '') +
+          ' <span>' + t + '</span>' + (x.evts.length ? ' <span>(' + x.evts.length + ' pointage' + (x.evts.length > 1 ? 's' : '') + ' : ' + esc(x.notes.map(n => n.quoi).join(' ; ') || 'annulé') + ')</span>' : '') +
           ' <button class="mini" onclick="ouvrirAjout(\'' + esc(x.nom) + '\')" title="Ajouter un pointage">➕</button></div>';
       }).join('') + '</div>';
     }
     $('accueil').innerHTML = html;
-    dessinerCarte(d);
   }
   function lieuDe(p) {
     if (!p) return '';
@@ -433,8 +459,10 @@
   function listeEvts(evts) {
     return evts.map(e => {
       const annule = /^Annulé/.test(e.type);
-      const tag = e.admin ? ' <span class="petit">(ajouté par l’employeur)</span>' : e.manuel ? ' <span class="petit">(oubli encodé)</span>' : '';
-      return '<div class="evt' + (annule ? ' annule' : '') + '"><span class="t"><b>' + esc(e.heure) + '</b> ' + esc(e.type) + tag +
+      const tag = (e.admin ? ' <span class="tag">ajouté par l’employeur</span>' : e.manuel ? ' <span class="tag">oubli encodé</span>' : e.rattrapage ? ' <span class="tag">rattrapage</span>' : '') +
+        (e.etat && e.etat !== 'ok' && TAGS[e.etat] ? ' <span class="tag ' + e.etat + '">' + TAGS[e.etat] + '</span>' : '');
+      return '<div class="evt' + (annule ? ' annule' : '') + (e.etat === 'ignore' ? ' ignore' : '') + '"><span class="t"><b>' + esc(e.heure) + '</b> ' + esc(e.type) + tag +
+        (e.note && e.etat !== 'annule' ? '<br><span class="petit">🤖 ' + esc(e.note) + '</span>' : '') +
         (e.motif ? '<br><span class="petit">' + esc(e.motif) + '</span>' : '') + '</span>' +
         (annule ? '' : '<button class="mini" onclick="ouvrirModif(' + e.ligne + ',\'' + esc(e.type) + '\',\'' + esc(e.date || DATE) + '\',\'' + esc(e.heure) + '\')">✏️ Modifier</button>' +
         '<button class="mini danger" onclick="annulerEvt(' + e.ligne + ', this)">✖ Annuler</button>') + '</div>';
@@ -454,9 +482,10 @@
     const a = x.arrivee;
     const l = [];
     if (a) l.push('<div class="ligne"><span>🚪 Arrivée</span><b>' + a.heure + '</b><span class="lieu">' + lieuDe(a) + '</span></div>');
-    x.pauses.forEach(p => l.push('<div class="ligne' + (p.orphelin ? ' en-cours' : '') + '"><span>' + PAUSES[p.cle][0] + ' ' + PAUSES[p.cle][1] + '</span><b>' +
-      p.debut + ' → ' + p.fin + '</b><span class="dur">' + (p.orphelin ? '⚠️ sans début' : p.min + ' min') + '</span>' +
-      '<div class="ligne-pos">' + (p.posD ? 'Début ' + lieuDe(p.posD) + ' · ' : '') + 'Fin ' + lieuDe(p.posF) + '</div></div>'));
+    if (x.periodes.length > 1) l.push('<div class="ligne"><span>🔁 Périodes</span><b>' + x.periodes.map(q => q.debut + '–' + (q.fin || '…')).join(' / ') + '</b><span></span></div>');
+    x.pauses.forEach(p => l.push('<div class="ligne' + (p.virtuel ? ' en-cours' : '') + '"><span>' + PAUSES[p.cle][0] + ' ' + PAUSES[p.cle][1] + '</span><b>' +
+      p.debut + ' → ' + p.fin + '</b><span class="dur">' + p.min + ' min' + (p.virtuel ? ' (comptée d’office)' : '') + '</span>' +
+      '<div class="ligne-pos">' + (p.posD ? 'Début ' + lieuDe(p.posD) + ' · ' : '') + (p.posF ? 'Fin ' + lieuDe(p.posF) : '') + '</div></div>'));
     if (x.enPause) l.push('<div class="ligne en-cours"><span>' + PAUSES[x.enPause.cle][0] + ' ' + PAUSES[x.enPause.cle][1] +
       '</span><b>' + x.enPause.debut + ' → ' + (d.aujourdhui ? 'en cours' : '?') + '</b><span class="dur">' + (d.aujourdhui ? x.enPause.depuis + ' min' : '⚠️ sans fin') + '</span>' +
       '<div class="ligne-pos">Début ' + lieuDe(x.enPause.posD) + '</div></div>');
@@ -470,39 +499,47 @@
       (x.pauseTot ? ', ' + x.pauseTot + ' min de pause' : '') + '</span></div></div>' +
       '<div class="frise">' + blocs + (d.maintenant >= 0 ? '<i class="maintenant" style="left:' + pct(d.maintenant) + '%"></i>' : '') + '</div>' +
       '<div class="graduation">' + ticks + '</div>' + l.join('') +
+      boites(x.nom, x.notes, x.alertes) +
       (alerte || x.manuel ? '<div class="avert">' + (x.manuel ? '✍️ Contient un oubli encodé. ' : '') +
-        (alerte ? '⚠️ Un pointage est à vérifier, voir l’onglet « À vérifier ».' : '') + '</div>' : '') +
+        (alerte ? '📍 Une position GPS est à vérifier (onglet « À traiter »).' : '') + '</div>' : '') +
+      (x.nuit || x.dimFer ? '<div class="petit" style="margin-top:6px">' + (x.nuit ? '🌙 ' + hm(x.nuit) + ' de nuit (22 h–7 h) ' : '') + (x.dimFer ? ' ☀️ ' + hm(x.dimFer) + ' dimanche / férié' : '') + '</div>' : '') +
       '<div class="oublis' + (trop ? ' trop' : '') + '">✍️ Oublis ce mois : ' + x.oublis + ' / ' + d.tolerance + ' tolérés' + (trop ? ' — dépassé' : '') + '</div>' +
       '<details class="evts"><summary>🔧 Corriger les pointages (' + x.evts.length + ')</summary>' + listeEvts(x.evts) +
       '<div class="c-actions"><button class="mini" onclick="ouvrirAjout(\'' + esc(x.nom) + '\')">➕ Ajouter un pointage (ex. pause oubliée)</button></div></details></div>';
   }
 
-  /* ---------- Carte ---------- */
-  let CARTE = null, COUCHE = null;
-  const COUL = { Vert: '#2E6B3F', Orange: '#C77A12', Rouge: '#B3321F' };
-  function dessinerCarte(d) {
-    if (!window.L) { $('carte').innerHTML = '<p class="vide">Carte indisponible (pas de réseau).</p>'; return; }
-    if (!CARTE) {
-      CARTE = L.map('carte', { scrollWheelZoom: false });
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(CARTE);
-      COUCHE = L.layerGroup().addTo(CARTE);
-    }
-    COUCHE.clearLayers();
-    const pts = [];
-    d.sites.forEach(s => {
-      L.circle([s.lat, s.lng], { radius: s.r, color: '#3B4E63', weight: 1, fillOpacity: 0.06 }).bindTooltip(s.nom).addTo(COUCHE);
-      pts.push([s.lat, s.lng]);
-    });
-    d.salaries.forEach(x => x.evts.forEach(e => {
-      if (e.lat === '' || e.lat == null || /^Annulé/.test(e.type)) return;
-      const ll = [Number(e.lat), Number(e.lng)];
-      L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: COUL[e.statut] || '#5B675F', fillOpacity: 1 })
-        .bindPopup('<b>' + esc(x.nom) + '</b><br>' + esc(e.type) + ' à ' + esc(e.heure) + '<br>' + esc(e.site || '') + (e.dist !== '' ? ', ' + dist(e.dist) : ''))
-        .addTo(COUCHE);
-      pts.push(ll);
-    }));
-    if (pts.length) CARTE.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
-    setTimeout(() => CARTE.invalidateSize(), 50);
+  /* ---------- Corrections automatiques, pointages à compléter, alertes ---------- */
+  function propBouton(nom, n) {
+    if (!n.prop) return '';
+    const libelle = n.prop.type === 'Départ' ? 'le départ' : 'l’arrivée';
+    return '<button class="mini" onclick="accepterProp(this, \'' + esc(nom) + '\', \'' + n.prop.type + '\', \'' + n.prop.date + '\', \'' + n.prop.heure + '\')">✔ Mettre ' + libelle + ' à ' + n.prop.heure + ' (heure habituelle)</button>';
+  }
+  function boites(nom, notes, legales) {
+    let h = '';
+    const act = notes.filter(n => n.niveau === 'action');
+    if (act.length) h += '<div class="boite action"><b>✍️ À compléter</b><ul>' + act.map(n => '<li>' + esc(n.quoi) + '<br>' + propBouton(nom, n) +
+      '<button class="mini" onclick="ouvrirAjout(\'' + esc(nom) + '\', \'' + (/^Arrivée/.test(n.quoi) ? 'Arrivée' : 'Départ') + '\', \'' + n.date + '\')">✏️ Autre heure</button></li>').join('') + '</ul></div>';
+    const al = notes.filter(n => n.niveau === 'alerte').map(n => ({ quoi: n.quoi, niveau: 'orange', ligne: n.ligneTelQuel }))
+      .concat((legales || []).map(x => ({ quoi: x.quoi, niveau: x.niveau, ref: x.ref })));
+    if (al.length) h += '<div class="boite loi' + (al.some(x => x.niveau === 'rouge') ? ' rouge' : '') + '"><b>⚖️ À surveiller</b><ul>' + al.map(x => '<li>' + esc(x.quoi) +
+      (x.ref ? '<div class="petit">' + esc(x.ref) + '</div>' : '') +
+      (x.ligne ? '<button class="mini" onclick="telQuel(this, ' + x.ligne + ')">👍 C’est juste, garder tel quel</button>' : '') + '</li>').join('') + '</ul></div>';
+    const au = notes.filter(n => n.niveau === 'auto');
+    if (au.length) h += '<div class="boite auto"><b>🤖 Corrigé automatiquement (' + au.length + ')</b><ul>' + au.map(n => '<li>' + esc(n.quoi) + '</li>').join('') + '</ul></div>';
+    return h;
+  }
+  function accepterProp(b, nom, type, date, heure) {
+    if (!b.classList.contains('sur')) { const t = b.textContent; b.classList.add('sur'); b.textContent = 'Confirmer (compte 1 oubli)'; setTimeout(() => { if (!b.disabled) { b.classList.remove('sur'); b.textContent = t; } }, 5000); return; }
+    b.disabled = true; b.textContent = '…';
+    google.script.run.withSuccessHandler(apresChangement)
+      .withFailureHandler(e => { b.disabled = false; b.textContent = e.message; })
+      .ajouterPointageAdmin(JETON, PIN, { nom: nom, type: type, date: date, heure: heure, motif: 'heure habituelle proposée par l’appli', oubli: true });
+  }
+  function telQuel(b, ligne) {
+    b.disabled = true; b.textContent = '…';
+    google.script.run.withSuccessHandler(apresChangement)
+      .withFailureHandler(e => { b.disabled = false; b.textContent = e.message; })
+      .modifierPointageAdmin(JETON, PIN, ligne, { action: 'telquel' });
   }
 
   /* ---------- Semaine ---------- */
@@ -529,7 +566,8 @@
       $('t-semaine').innerHTML = '<div class="liste-sem">' + d.lignes.map(l => '<div class="jour-h"><div class="tt"><span>' + esc(l.nom) + '</span><span>' + hm(l.total) + '</span></div>' +
         l.cases.map(c => '<div class="ls-j' + (c.date === d.aujourdhui ? ' auj' : '') + '" onclick="ouvrirJour(\'' + c.date + '\')"><span>' + esc(jourCourt(c.date)) + '</span><span>' +
           (c.net ? '<b>' + hm(c.net) + '</b> ' : '') + (c.plan && c.plan !== 'Travail' ? '<span class="plan">' + planTxt(c.plan) + '</span>' : (c.net ? '' : '<span class="petit">–</span>')) +
-          (c.manq.length ? ' <span class="manq">⚠️ ' + esc(c.manq.join(', ')) + '</span>' : '') + '</span></div>').join('') + '</div>').join('') + '</div>';
+          (c.manq.length ? ' <span class="manq">✍️ ' + esc(c.manq.join(', ')) + '</span>' : '') + (c.alertes ? ' <span class="al">⚖️</span>' : '') + '</span></div>').join('') +
+          (l.hsup ? '<div class="petit">dont ' + hm(l.hsup) + ' au-delà de 35 h</div>' : '') + '</div>').join('') + '</div>';
       return;
     }
     $('s-titre').textContent = 'Semaine du ' + new Date(d.lundi + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
@@ -539,9 +577,11 @@
       h += '<tr><td><b>' + esc(l.nom) + '</b></td>' + l.cases.map(c => {
         const contenu = (c.net ? '<b>' + hm(c.net) + '</b>' : (c.plan && c.plan !== 'Travail' ? '' : '<span class="petit">–</span>')) +
           (c.plan && c.plan !== 'Travail' ? '<div class="plan">' + planTxt(c.plan) + '</div>' : '') +
-          (c.manq.length ? '<div class="manq">⚠️ ' + esc(c.manq.join(', ')) + '</div>' : '');
+          (c.manq.length ? '<div class="manq">✍️ ' + esc(c.manq.join(', ')) + '</div>' : '') +
+          (c.alertes ? '<div class="al">⚖️ ' + c.alertes + ' alerte' + (c.alertes > 1 ? 's' : '') + '</div>' : '') +
+          (c.autos ? '<div class="au">🤖 ' + c.autos + ' corrigé' + (c.autos > 1 ? 's' : '') + '</div>' : '');
         return '<td class="clic' + (c.date === d.aujourdhui ? ' auj' : '') + '" onclick="ouvrirJour(\'' + c.date + '\')">' + contenu + '</td>';
-      }).join('') + '<td><b>' + hm(l.total) + '</b></td></tr>';
+      }).join('') + '<td><b>' + hm(l.total) + '</b>' + (l.hsup ? '<div class="petit">+' + hm(l.hsup) + ' au-delà de 35 h</div>' : '') + '</td></tr>';
     });
     h += '<tr><td class="petit">Total équipe</td>' + totJ.map(t => '<td class="petit">' + (t ? hm(t) : '–') + '</td>').join('') +
       '<td class="petit">' + hm(totJ.reduce((a, b) => a + b, 0)) + '</td></tr></table>';
@@ -563,14 +603,18 @@
     let h = '<div class="resume"><div class="kpi k-ardoise"><span>Total du mois</span><b>' + hm(d.total) + '</b></div>' +
       '<div class="kpi k-vert"><span>Jours travaillés</span><b>' + d.jours.filter(j => j.net > 0).length + '</b></div>' +
       '<div class="kpi ' + (trop ? 'k-rouge' : 'k-gris') + '"><span>Oublis</span><b>' + d.oublis + ' / ' + d.tolerance + '</b></div>' +
-      '<button class="act" onclick="ouvrirAjout(\'' + esc(d.nom) + '\')">➕ Ajouter un pointage</button></div>';
+      '<div class="kpi k-gris"><span>Au-delà de 35 h</span><b>' + hm(d.hsup) + '</b></div>' +
+      '<div class="kpi k-gris"><span>Nuit (22 h–7 h)</span><b>' + hm(d.nuit) + '</b></div>' +
+      '<div class="kpi k-gris"><span>Dim. / fériés</span><b>' + hm(d.dimFer) + '</b></div>' +
+      '<button class="act" onclick="ouvrirAjout(\'' + esc(d.nom) + '\')">➕ Ajouter un pointage</button></div>' +
+      (d.alertesSem.length ? boites(d.nom, [], d.alertesSem) : '');
     if (!d.jours.length) h += '<p class="vide">Aucun pointage ce mois-ci.</p>';
     d.jours.slice().reverse().forEach(j => {
       j.evts.forEach(e => e.date = j.date);
       h += '<div class="jour-h"><div class="tt"><span>' + esc(jourCourt(j.date)) + (j.plan ? ' · <span class="plan">' + planTxt(j.plan) + '</span>' : '') +
         '</span><span>' + (j.net ? hm(j.net) + (j.pause ? ' <span class="petit">(' + j.pause + ' min pause)</span>' : '') : '') +
         ' <button class="mini" onclick="ouvrirJour(\'' + j.date + '\')">Voir la journée</button></span></div>' +
-        listeEvts(j.evts) + j.manq.map(m => '<div class="alerte petit">⚠️ ' + esc(m.heure + ' ' + m.quoi) + '</div>').join('') + '</div>';
+        listeEvts(j.evts) + boites(d.nom, j.notes, j.alertes) + '</div>';
     });
     $('t-histo').innerHTML = h;
   }
@@ -585,12 +629,13 @@
       NOMS.forEach(n => { const o = document.createElement('option'); o.textContent = n; s.appendChild(o); });
     });
   }
-  function ouvrirAjout(nom) {
+  function ouvrirAjout(nom, type, date) {
     MODE = { action: 'ajout' };
     $('m-titre').textContent = 'Ajouter un pointage';
     $('m-nom-bloc').style.display = ''; $('m-ajout-bloc').style.display = '';
     if (nom) $('m-nom').value = nom;
-    $('m-date').value = $('v-jour').classList.contains('actif') ? DATE : aujourdhui();
+    $('m-date').value = date || ($('v-jour').classList.contains('actif') ? DATE : aujourdhui());
+    if (type) $('m-type').value = type;
     $('m-heure').value = ''; $('m-motif').value = ''; $('m-oubli').checked = true; $('m-err').textContent = '';
     $('fond').classList.add('ouvert'); $('m-type').focus();
   }
@@ -644,6 +689,22 @@
 
   function rendre() {
     const d = DONNEES;
+    const nTxt = l => l.length ? ' (' + l.length + ')' : '';
+    let tr = '<h2 class="section-t">✍️ Pointages à compléter' + nTxt(d.actions) + '</h2>' +
+      (d.actions.length ? d.actions.map(n => '<div class="item action"><span class="qui">' + esc(n.nom) + '</span> · ' + esc(jourCourt(n.date)) + ' — ' + esc(n.quoi) + '<br>' +
+        propBouton(n.nom, n) + '<button class="mini" onclick="ouvrirAjout(\'' + esc(n.nom) + '\', \'' + (/^Arrivée/.test(n.quoi) ? 'Arrivée' : 'Départ') + '\', \'' + n.date + '\')">✏️ Autre heure</button>' +
+        '<button class="mini" onclick="ouvrirJour(\'' + n.date + '\')">Voir la journée</button></div>').join('')
+        : '<p class="vide">Rien à compléter ce mois-ci 👍</p>');
+    tr += '<h2 class="section-t">⚖️ Alertes code du travail et conventions' + nTxt(d.alertes) + '</h2>' +
+      (d.alertes.length ? d.alertes.map(x => '<div class="item ' + (x.niveauL === 'rouge' ? 'rouge' : 'orange') + '"><span class="qui">' + esc(x.nom) + '</span> · ' + esc(jourCourt(x.date)) + ' — ' + esc(x.quoi) +
+        '<div class="ref">' + esc(x.ref || '') + '</div>' + (x.ligneTelQuel ? '<button class="mini" onclick="telQuel(this, ' + x.ligneTelQuel + ')">👍 C’est juste, garder tel quel</button>' : '') +
+        '<button class="mini" onclick="ouvrirJour(\'' + x.date + '\')">Voir la journée</button></div>').join('')
+        : '<p class="vide">Aucune alerte ce mois-ci 👍</p>');
+    tr += '<details><summary class="section-t" style="cursor:pointer">🤖 Erreurs corrigées automatiquement' + nTxt(d.autos) + '</summary>' +
+      d.autos.map(n => '<div class="item"><span class="qui">' + esc(n.nom) + '</span> · ' + esc(jourCourt(n.date)) + ' ' + esc(n.heure) + ' — ' + esc(n.quoi) + '</div>').join('') + '</details>';
+    $('t-traiter').innerHTML = tr;
+    rendreZone();
+    $('gps-n').textContent = '(' + d.aVerifier.length + ')';
     $('t-verif').innerHTML = d.aVerifier.length
       ? '<table><tr><th>Date</th><th>Salarié</th><th>Pointage</th><th>Contrôle</th><th>Position</th><th>Motif</th><th></th></tr>' +
         d.aVerifier.map(v => `<tr><td>${dateFr(v.date)}</td><td>${esc(v.nom)}</td>
@@ -654,11 +715,12 @@
           <td><button class="act" onclick="valider(${v.ligne}, this)">Vérifié</button></td></tr>`).join('') + '</table>'
       : '<p class="vide">Rien à vérifier ce mois-ci.</p>';
 
-    $('t-totaux').innerHTML = '<table><tr><th>Salarié</th><th>Semaine en cours</th><th>Mois</th><th>Jours</th><th>Titres-resto</th><th>Oublis</th><th>À déduire de la prime</th></tr>' +
+    $('t-totaux').innerHTML = '<table><tr><th>Salarié</th><th>Semaine en cours</th><th>Mois</th><th>Jours</th><th>Au-delà de 35 h</th><th>Nuit</th><th>Dim. / fériés</th><th>Alertes loi</th><th>Titres-resto</th><th>Oublis</th><th>À déduire de la prime</th></tr>' +
       d.totaux.map(t => `<tr><td>${esc(t.nom)}</td><td class="n">${hm(t.semaine)}</td><td class="n">${hm(t.mois)}</td>
-        <td class="n">${t.jours}</td><td class="n">${t.tr}</td><td class="n">${t.oublis} / ${d.tolerance}</td>
+        <td class="n">${t.jours}</td><td class="n">${hm(t.hsup)}</td><td class="n">${hm(t.nuit)}</td><td class="n">${hm(t.dimFer)}</td>
+        <td class="n ${t.alertes ? 'alerte' : ''}">${t.alertes || '–'}</td><td class="n">${t.tr}</td><td class="n">${t.oublis} / ${d.tolerance}</td>
         <td class="n ${t.depassement ? 'alerte' : ''}">${t.depassement ? t.depassement + ' oubli' + (t.depassement > 1 ? 's' : '') : '–'}</td></tr>`).join('') +
-      `</table><p class="petit" style="padding:6px 10px 10px">${d.tolerance} oublis tolérés ce mois-ci. Titre-restaurant à partir de ${d.seuilTR} h travaillées dans la journée.</p>`;
+      `</table><p class="petit" style="padding:6px 10px 10px">${d.tolerance} oublis tolérés ce mois-ci. Titre-restaurant à partir de ${d.seuilTR} h travaillées dans la journée. « Au-delà de 35 h » : semaines commençant ce mois-ci. Nuit : 22 h–7 h.</p>`;
 
     const manq = [];
     d.totaux.forEach(t => t.manquants.forEach(m => manq.push(Object.assign({ nom: t.nom }, m))));
@@ -666,15 +728,40 @@
       ? '<h2>Pointages incomplets</h2><div class="tableau"><table><tr><th>Date</th><th>Salarié</th><th>Problème</th><th></th></tr>' +
         manq.map(m => `<tr><td>${dateFr(m.date)} ${esc(m.heure)}</td><td>${esc(m.nom)}</td><td class="alerte">${esc(m.quoi)}</td>
           <td><button class="mini" onclick="ouvrirJour('${m.date}')">Voir / corriger</button></td></tr>`).join('') +
-        '</table></div><p class="petit">Ces journées ne sont pas comptées tant que le pointage manquant n’est pas ajouté.</p>'
+        '</table></div><p class="petit">Ces journées ne sont pas comptées tant que le pointage manquant n’est pas ajouté (onglet « À traiter »).</p>'
       : '';
     ['t-verif', 't-totaux', 't-manquants'].forEach(id => etiqueter($(id)));
   }
 
+  function rendreZone() {
+    const l = DONNEES.horsZone || [];
+    if (!l.length) { $('t-zone').innerHTML = '<p class="vide">Aucun pointage hors zone à vérifier ce mois-ci 👍</p>'; return; }
+    let h = '<p><b>' + l.length + '</b> pointage' + (l.length > 1 ? 's' : '') + ' à vérifier.</p>', jourPrec = '';
+    l.slice().reverse().forEach(x => {
+      if (x.date !== jourPrec) { h += '<div class="hz-jour">' + esc(jourLong(x.date)) + '</div>'; jourPrec = x.date; }
+      const km = x.dist >= 1000 ? (x.dist / 1000).toFixed(1).replace('.', ',') + ' km' : x.dist + ' m';
+      const sensTxt = x.sens > 0 ? 'pointé trop tôt ?' : 'pointé trop tard ?';
+      h += '<div class="hz"><div class="l1"><span><b>' + esc(x.nom) + '</b> · ' + esc(x.type) + (x.compris ? ' <span class="tag reinterprete">compris : ' + esc(x.compris) + '</span>' : '') +
+        (x.manuel ? ' <span class="tag">oubli encodé</span>' : '') + '</span><b>' + esc(x.heure) + '</b></div>' +
+        '<div class="l2"><a href="https://www.google.com/maps?q=' + x.lat + ',' + x.lng + '" target="_blank" rel="noopener">📍 à ' + km + ' de ' + esc(x.site) + '</a> — ' + sensTxt +
+        (x.prop ? ' Trajet estimé : ' + x.trajet + ' min + ' + x.marge + ' min pour se changer et monter en voiture.' : '') + '</div><div class="act-z">' +
+        (x.prop ? '<button class="prop" onclick="corrigerZone(this, ' + x.ligne + ', \'' + x.date + '\', \'' + x.prop + '\')">⏱ Mettre ' + x.prop + ' (' + (x.sens > 0 ? '+' : '−') + (x.trajet + x.marge) + ' min)</button>' : '') +
+        '<button onclick="ouvrirModif(' + x.ligne + ', \'' + esc(x.type) + '\', \'' + x.date + '\', \'' + x.heure + '\')">✏️ Autre heure</button>' +
+        '<button onclick="valider(' + x.ligne + ', this)">✔ Justifié, garder ' + esc(x.heure) + '</button>' +
+        '<button onclick="ouvrirJour(\'' + x.date + '\')">Voir la journée</button></div></div>';
+    });
+    $('t-zone').innerHTML = h;
+  }
+  function corrigerZone(b, ligne, date, heure) {
+    b.disabled = true; b.textContent = '…';
+    google.script.run.withSuccessHandler(apresChangement)
+      .withFailureHandler(e => { b.disabled = false; b.textContent = e.message; })
+      .modifierPointageAdmin(JETON, PIN, ligne, { action: 'modifier', date: date, heure: heure });
+  }
   function valider(ligne, bouton) {
     bouton.disabled = true; bouton.textContent = '…';
     google.script.run
-      .withSuccessHandler(() => { bouton.closest('tr').remove(); })
+      .withSuccessHandler(() => { (bouton.closest('tr') || bouton.closest('.hz')).remove(); })
       .withFailureHandler(e => { bouton.disabled = false; bouton.textContent = e.message; })
       .valider(JETON, PIN, ligne);
   }
