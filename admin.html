@@ -189,6 +189,12 @@
     .tableau td::before { content: attr(data-label); color: var(--doux); font-size: 12.5px; text-align: left; flex: 0 0 auto; }
     .tableau td:first-child { font-weight: 700; font-size: 16px; } .tableau td:first-child::before { content: none; }
   }
+  .prime-box { background:#fff; border:1px solid #DADFD8; border-left:4px solid #2F6B48; border-radius:8px; padding:10px 12px; margin:0 0 12px; max-width:820px; }
+  .prime-box .fp-choix { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+  .prime-box .fp-choix label { border:1px solid #C9D3CB; border-radius:20px; padding:6px 12px; cursor:pointer; background:#F6F8F6; }
+  .prime-box .fp-choix input { margin-right:4px; }
+  .prime-box textarea { width:100%; box-sizing:border-box; font:inherit; padding:6px; border:1px solid #C9D3CB; border-radius:6px; margin:6px 0; }
+  .prime-box input[type=number] { width:90px; padding:4px; }
 </style>
 </head>
 <body class="vue-v-jour">
@@ -274,6 +280,17 @@
         <button class="act" id="b-xls">⬇ Excel</button>
         <button class="act" id="b-xls-tous">⬇ Excel de tous</button>
         <span class="petit" id="f-msg"></span>
+      </div>
+      <div class="prime-box noprint" id="f-prime" style="display:none">
+        <b>🎯 Prime sur objectif de <span id="fp-nom"></span> — <span id="fp-mois"></span></b>
+        <div class="fp-choix">
+          <label><input type="radio" name="fp" value="Oui">✅ Accordée</label>
+          <label><input type="radio" name="fp" value="Partielle">⚠️ En partie</label>
+          <label><input type="radio" name="fp" value="Non">❌ Non accordée</label>
+        </div>
+        <div>Montant de la prime de base (€) : <input type="number" id="fp-montant" step="1" min="0"> <span class="petit">(« Non accordée » = 0 € sur la fiche)</span></div>
+        <textarea id="fp-obs" rows="3" placeholder="Observations : ce qui n'a pas été respecté, ce qui est à améliorer…"></textarea>
+        <button class="act" id="fp-ok">Enregistrer la décision</button> <span class="petit" id="fp-msg"></span>
       </div>
       <div id="t-fiche"></div>
     </section>
@@ -768,7 +785,28 @@
       .valider(JETON, PIN, ligne);
   }
 
+  function chargerPrime() {
+    const box = $('f-prime');
+    if (!$('f-nom').value) { box.style.display = 'none'; return; }
+    google.script.run.withSuccessHandler(p => {
+      if (!p.objectif) { box.style.display = 'none'; return; }
+      box.style.display = '';
+      $('fp-nom').textContent = p.nom; $('fp-mois').textContent = p.mois;
+      document.querySelectorAll('input[name=fp]').forEach(r => { r.checked = r.value === p.decision; });
+      $('fp-montant').value = p.base; $('fp-obs').value = p.obs; $('fp-msg').textContent = p.decision ? '' : 'Pas encore décidé';
+    }).withFailureHandler(e => { $('fp-msg').textContent = e.message; }).primeLire(JETON, PIN, $('f-nom').value, $('mois').value);
+  }
+  $('fp-ok').onclick = () => {
+    const r = document.querySelector('input[name=fp]:checked');
+    if (!r) { $('fp-msg').textContent = 'Choisis : accordée, en partie ou non accordée.'; return; }
+    $('fp-msg').textContent = 'Enregistrement…'; $('fp-ok').disabled = true;
+    google.script.run.withSuccessHandler(() => { $('fp-ok').disabled = false; $('fp-msg').textContent = '✔ Enregistré'; $('b-fiche').onclick(); })
+      .withFailureHandler(e => { $('fp-ok').disabled = false; $('fp-msg').textContent = e.message; })
+      .primeEnregistrer(JETON, PIN, $('f-nom').value, $('mois').value, { decision: r.value, montant: $('fp-montant').value, obs: $('fp-obs').value });
+  };
+  $('f-nom').addEventListener('change', chargerPrime);
   $('b-fiche').onclick = () => {
+    chargerPrime();
     $('t-fiche').innerHTML = '<p class="vide">Chargement…</p>';
     google.script.run
       .withSuccessHandler(html => {
