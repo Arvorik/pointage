@@ -269,8 +269,10 @@
       <div class="barre noprint">
         <select id="f-nom"></select>
         <button class="act" id="b-fiche">Afficher</button>
-        <button class="act" id="b-pdf">Créer le PDF dans le Drive</button>
-        <button class="act" id="b-tous">Créer les fiches de tous</button>
+        <button class="act" id="b-pdf">⬇ PDF</button>
+        <button class="act" id="b-tous">Créer les PDF de tous</button>
+        <button class="act" id="b-xls">⬇ Excel</button>
+        <button class="act" id="b-xls-tous">⬇ Excel de tous</button>
         <span class="petit" id="f-msg"></span>
       </div>
       <div id="t-fiche"></div>
@@ -786,6 +788,21 @@
       .withSuccessHandler(r => { $('f-msg').innerHTML = 'Créé : ' + lienPdf(r); })
       .withFailureHandler(e => { $('f-msg').textContent = e.message; })
       .creerFichePDF(JETON, PIN, $('f-nom').value, $('mois').value);
+  };
+  const lienXls = r => '<a href="' + r.url + '" target="_blank" rel="noopener">⬇ ' + esc(r.titre) + '</a>';
+  $('b-xls').onclick = () => {
+    $('f-msg').textContent = 'Création du fichier Excel…';
+    google.script.run
+      .withSuccessHandler(r => { $('f-msg').innerHTML = 'Prêt : ' + lienXls(r) + ' (touche le lien pour télécharger)'; })
+      .withFailureHandler(e => { $('f-msg').textContent = e.message; })
+      .creerFicheExcel(JETON, PIN, $('f-nom').value, $('mois').value);
+  };
+  $('b-xls-tous').onclick = () => {
+    $('f-msg').textContent = 'Création des fichiers Excel…';
+    google.script.run
+      .withSuccessHandler(l => { $('f-msg').innerHTML = l.length + ' fichiers Excel prêts (aussi rangés dans « Fiches horaires ») : ' + l.map(lienXls).join(', '); })
+      .withFailureHandler(e => { $('f-msg').textContent = e.message; })
+      .creerToutesFichesExcel(JETON, PIN, $('mois').value);
   };
   $('b-tous').onclick = () => {
     $('f-msg').textContent = 'Création des fiches…';
