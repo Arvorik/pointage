@@ -282,15 +282,15 @@
         <span class="petit" id="f-msg"></span>
       </div>
       <div class="prime-box noprint" id="f-prime" style="display:none">
-        <b>🎯 Prime sur objectif de <span id="fp-nom"></span> — <span id="fp-mois"></span></b>
-        <div class="fp-choix">
-          <label><input type="radio" name="fp" value="Oui">✅ Accordée</label>
-          <label><input type="radio" name="fp" value="Partielle">⚠️ En partie</label>
-          <label><input type="radio" name="fp" value="Non">❌ Non accordée</label>
+        <b>🎯 Primes de <span id="fp-nom"></span> — <span id="fp-mois"></span></b>
+        <div id="fp-obj">
+          <div class="petit" style="margin-top:6px">Prime sur objectif : coche selon le barème du contrat (nombre de tâches non respectées).</div>
+          <div class="petit" id="fp-oublis"></div>
+          <div class="fp-choix" id="fp-choix"></div>
+          <textarea id="fp-obs" rows="3" placeholder="Observations : quelle tâche n'a pas été respectée, ce qui est à améliorer…"></textarea>
         </div>
-        <div>Montant de la prime de base (€) : <input type="number" id="fp-montant" step="1" min="0"> <span class="petit">(« Non accordée » = 0 € sur la fiche)</span></div>
-        <textarea id="fp-obs" rows="3" placeholder="Observations : ce qui n'a pas été respecté, ce qui est à améliorer…"></textarea>
-        <button class="act" id="fp-ok">Enregistrer la décision</button> <span class="petit" id="fp-msg"></span>
+        <div id="fp-ast" style="margin:6px 0"></div>
+        <button class="act" id="fp-ok">Enregistrer</button> <span class="petit" id="fp-msg"></span>
       </div>
       <div id="t-fiche"></div>
     </section>
@@ -789,20 +789,33 @@
     const box = $('f-prime');
     if (!$('f-nom').value) { box.style.display = 'none'; return; }
     google.script.run.withSuccessHandler(p => {
-      if (!p.objectif) { box.style.display = 'none'; return; }
+      if (!p.objectif && !p.astreinte) { box.style.display = 'none'; return; }
       box.style.display = '';
       $('fp-nom').textContent = p.nom; $('fp-mois').textContent = p.mois;
-      document.querySelectorAll('input[name=fp]').forEach(r => { r.checked = r.value === p.decision; });
-      $('fp-montant').value = p.base; $('fp-obs').value = p.obs; $('fp-msg').textContent = p.decision ? '' : 'Pas encore décidé';
+      $('fp-obj').style.display = p.objectif ? '' : 'none';
+      const b = p.bareme || [];
+      $('fp-choix').innerHTML = b.map((m, i) => '<label><input type="radio" name="fp" value="' + i + '"' + (String(p.decision) === String(i) ? ' checked' : '') + '>' +
+        (i === 0 ? '✅ Aucune tâche non respectée' : (i === b.length - 1 ? '❌ ' + i + ' tâches ou plus' : '⚠️ ' + i + ' tâche' + (i > 1 ? 's' : '') + ' non respectée' + (i > 1 ? 's' : ''))) +
+        ' — <b>' + m + ' €</b></label>').join('');
+      $('fp-oublis').innerHTML = p.objectif ? 'Oublis de pointage ce mois-ci : <b>' + p.oublis + '</b> (' + p.tolerance + ' tolérés)' +
+        (p.depassement ? ' → <b style="color:#B3321F">' + p.depassement + ' tâche' + (p.depassement > 1 ? 's' : '') + ' non respectée' + (p.depassement > 1 ? 's' : '') + ' à compter</b>' : ' → rien à compter') : '';
+      $('fp-obs').value = p.obs || '';
+      $('fp-ast').innerHTML = p.astreinte ? '🚨 Prime d\'astreinte robot (calcul automatique) : <b>' + p.nbNuit + '</b> intervention' + (p.nbNuit > 1 ? 's' : '') + ' de nuit × ' + p.parInter + ' €' +
+        (p.bonus ? ' + <input type="number" id="fp-res" min="0" style="width:60px" value="' + (p.resolues || 0) + '"> panne(s) résolue(s) × ' + p.bonus + ' €' : '') +
+        ' = <b>' + p.montantAstreinte + ' €</b>' : '';
+      $('fp-msg').textContent = (p.objectif && p.decision === '') ? 'Pas encore coché' : '';
     }).withFailureHandler(e => { $('fp-msg').textContent = e.message; }).primeLire(JETON, PIN, $('f-nom').value, $('mois').value);
   }
   $('fp-ok').onclick = () => {
     const r = document.querySelector('input[name=fp]:checked');
-    if (!r) { $('fp-msg').textContent = 'Choisis : accordée, en partie ou non accordée.'; return; }
+    const d = { obs: $('fp-obs').value };
+    if (r) d.n = r.value;
+    if ($('fp-res')) d.resolues = $('fp-res').value;
+    if ($('fp-obj').style.display !== 'none' && !r) { $('fp-msg').textContent = 'Coche le nombre de tâches non respectées.'; return; }
     $('fp-msg').textContent = 'Enregistrement…'; $('fp-ok').disabled = true;
     google.script.run.withSuccessHandler(() => { $('fp-ok').disabled = false; $('fp-msg').textContent = '✔ Enregistré'; $('b-fiche').onclick(); })
       .withFailureHandler(e => { $('fp-ok').disabled = false; $('fp-msg').textContent = e.message; })
-      .primeEnregistrer(JETON, PIN, $('f-nom').value, $('mois').value, { decision: r.value, montant: $('fp-montant').value, obs: $('fp-obs').value });
+      .primeEnregistrer(JETON, PIN, $('f-nom').value, $('mois').value, d);
   };
   $('f-nom').addEventListener('change', chargerPrime);
   $('b-fiche').onclick = () => {
