@@ -491,9 +491,9 @@
     const e = ETATS[x.etat];
     const init = esc(x.nom.slice(0, 1).toUpperCase());
     let sous = '';
-    if (x.etat === 'present') sous = 'depuis ' + x.arrivee.heure;
+    if (x.etat === 'present') sous = x.arrivee ? 'depuis ' + x.arrivee.heure : 'alarme de nuit en cours';
     else if (x.etat === 'pause') sous = PAUSES[x.enPause.cle][1].toLowerCase() + ', ' + x.enPause.depuis + ' min';
-    else if (x.etat === 'parti') sous = 'à ' + x.depart;
+    else if (x.etat === 'parti') sous = x.depart ? 'à ' + x.depart + ((x.alarmes || []).length ? ' · ' + x.alarmes.length + ' alarme' + (x.alarmes.length > 1 ? 's' : '') + ' de nuit' : '') : ((x.alarmes || []).length ? x.alarmes.length + ' alarme(s) de nuit' : '');
     else if (x.etat === 'oubli' && x.arrivee) sous = 'arrivé à ' + x.arrivee.heure;
     const blocs = x.blocs.map(b => '<i class="bloc b-' + b.g + (b.live ? ' live' : '') + '" style="left:' + pct(b.d) +
       '%;width:' + Math.max(0.8, pct(b.f) - pct(b.d)) + '%"></i>').join('');
@@ -509,6 +509,13 @@
       '</span><b>' + x.enPause.debut + ' → ' + (d.aujourdhui ? 'en cours' : '?') + '</b><span class="dur">' + (d.aujourdhui ? x.enPause.depuis + ' min' : '⚠️ sans fin') + '</span>' +
       '<div class="ligne-pos">Début ' + lieuDe(x.enPause.posD) + '</div></div>');
     if (x.depart) l.push('<div class="ligne"><span>🏁 Départ</span><b>' + x.depart + '</b><span class="lieu">' + lieuDe(x.posDepart) + '</span></div>');
+    (x.alarmes || []).forEach((q, i) => {
+      const site = (q.posD && q.posD.site) || '';
+      const commune = { 'Ruellan': 'Plémy', 'Ville ès Renault': 'Bréhand' }[site] || site;
+      l.push('<div class="ligne"><span>🚨 Alarme ' + (i + 1) + (commune ? ' · ' + esc(commune) : '') + '</span><b>' + q.debut + ' → ' + (q.fin || '…') +
+        '</b><span class="dur">' + (q.fin ? q.min + ' min' : 'en cours') + '</span>' +
+        '<div class="ligne-pos">' + (q.posD ? 'Début ' + lieuDe(q.posD) + ' · ' : '') + (q.posF ? 'Fin ' + lieuDe(q.posF) : '') + '</div></div>');
+    });
     const alerte = x.pire === 'Rouge' || x.pire === 'Orange';
     const trop = x.oublis > d.tolerance;
     return '<div class="carte ' + x.etat + '"><div class="c-tete"><div class="avatar a-' + x.etat + '">' + init +
